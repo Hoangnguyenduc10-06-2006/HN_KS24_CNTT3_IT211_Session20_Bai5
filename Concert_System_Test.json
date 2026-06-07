@@ -1,0 +1,192 @@
+{
+	"info": {
+		"_postman_id": "c1f2e3d4-56b7-89a0-c123-456789abcdef",
+		"name": "Concert Ticketing System - Bài 5",
+		"description": "Kịch bản kiểm thử tích hợp luồng Đăng nhập, Xem danh mục vé gom nhóm (Stream API), Đặt vé thành công, Đặt vé chế độ lỗi (Fallback OpenFeign sang PENDING_QR), Đăng xuất và Bảo mật chặn đứng token đã revoke.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Đăng nhập hệ thống (Nhận Token tự động)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if(jsonData.access_token) {",
+							"    pm.globals.set(\"concert_access_token\", jsonData.access_token);",
+							"    console.log(\"Đã lưu Access Token của Bài 5 vào bộ nhớ toàn cục!\");",
+							"}"
+						],
+						"type": "javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"hungptit@stu.ptit.edu.vn\",\n    \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/api/concert/auth/login",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8080",
+					"path": ["api", "concert", "auth", "login"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "2. Xem danh mục vé đang mở bán (Yêu cầu Stream GroupingBy)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/concert/tickets/available",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8080",
+					"path": ["api", "concert", "tickets", "available"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "3. Gọi API Chốt đơn thành công (OpenFeign hoạt động bình thường)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{concert_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"items\": [\n        {\n            \"ticketCategoryId\": 1,\n            \"quantity\": 2\n        }\n    ]\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/api/concert/bookings/checkout",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8080",
+					"path": ["api", "concert", "bookings", "checkout"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "4. Gọi API Chốt đơn lỗi Fallback (Kỳ vọng trả về trạng thái PENDING_QR)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{concert_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"items\": [\n        {\n            \"ticketCategoryId\": 1,\n            \"quantity\": 1\n        }\n    ]\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/api/concert/bookings/checkout",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8080",
+					"path": ["api", "concert", "bookings", "checkout"]
+				},
+				"description": "Lưu ý trước khi test case này: Hãy chỉnh sửa sai link của @FeignClient hoặc cấu hình sai thuộc tính app.client.qr-url trong application.yml để kích hoạt khối catch bắt lỗi."
+			},
+			"response": []
+		},
+		{
+			"name": "5. Đăng xuất hệ thống (Thu hồi phiên)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{concert_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/api/concert/auth/logout",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8080",
+					"path": ["api", "concert", "auth", "logout"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "6. Dùng lại Access Token cũ sau khi Logout (Kỳ vọng chặn đứng 401)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{concert_access_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"items\": [\n        {\n            \"ticketCategoryId\": 1,\n            \"quantity\": 1\n        }\n    ]\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/api/concert/bookings/checkout",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8080",
+					"path": ["api", "concert", "bookings", "checkout"]
+				}
+			},
+			"response": []
+		}
+	]
+}

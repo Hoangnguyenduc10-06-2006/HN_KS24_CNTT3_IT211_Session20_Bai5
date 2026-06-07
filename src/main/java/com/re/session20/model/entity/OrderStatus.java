@@ -1,0 +1,5 @@
+package com.re.session20.model.entity;
+
+public enum OrderStatus {
+    SUCCESS, PENDING_QR, FAILED
+}
